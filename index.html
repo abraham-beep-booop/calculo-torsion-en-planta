@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Torsión en planta</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Diafragma rígido · un piso</p>
+      <h1>Torsión en planta</h1>
+    </div>
+    <div class="top-actions">
+      <button id="load-example" class="secondary">Cargar ejemplo del PDF</button>
+      <button id="calculate" class="primary">Calcular</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card inputs-card">
+      <div class="section-heading">
+        <div><span class="step">01</span><h2>Datos del piso</h2></div>
+        <span id="status" class="status">Ejemplo cargado</span>
+      </div>
+      <div class="input-grid">
+        <label>Constante a [m]<input id="base-a" type="number" step="any"></label>
+        <label>Proporción X/a<input id="ratio-x" type="number" step="any"></label>
+        <label>Proporción Y/a<input id="ratio-y" type="number" step="any"></label>
+        <label>Altura h [m]<input id="height" type="number" step="any"></label>
+        <label>Fuerza H [tf]<input id="force" type="number" step="any"></label>
+        <label>Tratamiento de K
+          <select id="k-mode"><option value="solve">K variable · calcular mínima</option><option value="fixed">K constante</option></select>
+        </label>
+        <label id="base-k-label">Rigidez base K [tf/m]<input id="base-k" type="number" step="any"></label>
+        <label>Dirección sísmica
+          <select id="direction"><option value="X">X</option><option value="Y">Y</option></select>
+        </label>
+        <label>CM · x [m]<input id="cm-x" type="number" step="any"></label>
+        <label>CM · y [m]<input id="cm-y" type="number" step="any"></label>
+        <label>Torsión accidental<input id="acc-factor" type="number" step="any"></label>
+        <label>Combinación accidental
+          <select id="acc-sign"><option value="1">Desfavorable</option><option value="-1">Favorable</option></select>
+        </label>
+        <label>Límite CM · h<input id="limit-cm" type="number" step="any"></label>
+        <label>Límite relativo · h<input id="limit-rel" type="number" step="any"></label>
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <div class="card plan-card">
+        <div class="section-heading">
+          <div><span class="step">02</span><h2>Planta</h2></div>
+          <div class="draw-tools">
+            <label>Multiplicador <input id="new-multiplier" type="number" value="1" min="0.01" step="any"></label>
+            <button id="draw-wall" class="secondary">Dibujar muro</button>
+          </div>
+        </div>
+        <p class="hint">Dibuja con dos clics. El muro se ajusta automáticamente a X o Y. Arrastra el CM para moverlo.</p>
+        <div class="svg-wrap"><svg id="plan" role="img" aria-label="Planta estructural interactiva"></svg></div>
+        <div class="legend">
+          <span><i class="swatch wall-x"></i> Muro X</span>
+          <span><i class="swatch wall-y"></i> Muro Y</span>
+          <span><i class="swatch cm"></i> Centro de masas</span>
+          <span><i class="swatch cr"></i> Centro de rigidez</span>
+        </div>
+      </div>
+
+      <div class="card walls-card">
+        <div class="section-heading"><div><span class="step">03</span><h2>Muros</h2></div><button id="add-wall" class="icon-button" title="Agregar muro">＋</button></div>
+        <div class="table-scroll">
+          <table id="walls-table">
+            <thead><tr><th>Muro</th><th>Dir.</th><th>Centro</th><th>m</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="hint">Haz clic en una fila para editar sus extremos y multiplicador.</p>
+        <div id="wall-editor" class="wall-editor hidden">
+          <h3>Editar <span id="edit-wall-name"></span></h3>
+          <div class="editor-grid">
+            <label>x1<input id="edit-x1" type="number" step="any"></label>
+            <label>y1<input id="edit-y1" type="number" step="any"></label>
+            <label>x2<input id="edit-x2" type="number" step="any"></label>
+            <label>y2<input id="edit-y2" type="number" step="any"></label>
+            <label>Multiplicador<input id="edit-m" type="number" step="any"></label>
+          </div>
+          <button id="save-wall" class="secondary">Guardar muro</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card results-card">
+      <div class="section-heading"><div><span class="step">04</span><h2>Resultados</h2></div><span id="validation" class="validation"></span></div>
+      <div id="result-summary" class="metric-grid"></div>
+      <div class="spotlight-grid">
+        <div id="most-loaded" class="spotlight"></div>
+        <div id="symbolic-displacements" class="spotlight symbolic"></div>
+      </div>
+      <div class="results-columns">
+        <div>
+          <h3>Fuerzas por muro</h3>
+          <div class="table-scroll"><table id="forces-table"><thead><tr><th>Muro</th><th>Kᵢ = mK</th><th>Fᵀ</th><th>Fᴿ</th><th>F total</th><th>Proporción</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div>
+          <div id="normative-results">
+            <h3>Comprobación de desplazamientos</h3>
+            <div id="checks"></div>
+          </div>
+          <div id="fixed-k-note" class="fixed-k-note hidden">K se está tratando como una constante: no se muestra “cumple/no cumple”. El valor inferior es la rigidez requerida obtenida al sustituir la fracción de desplazamiento y sirve como referencia.</div>
+          <h3 class="minimum-title">Rigidez requerida</h3>
+          <div id="minimum-k" class="minimum-k"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="calc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
